@@ -1,18 +1,21 @@
 #!/bin/bash
-# Installs the APK, launches it in light and dark mode, and screenshots splash + dashboard.
-set -x
+# Installs the APK, launches it in light and dark mode, and screenshots every second.
 APK=$(ls $1 | head -1)
 mkdir -p shots
-adb install -r "$APK"
 PKG=com.violakrd.workspace
+adb wait-for-device; sleep 45   # let the emulator finish booting background apps
+adb shell settings put global window_animation_scale 0
+adb install -r "$APK" || exit 1
+closedialogs() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb shell input keyevent KEYCODE_WAKEUP; }
 for MODE in no yes; do
-  adb shell cmd uimode night $MODE; sleep 2
-  adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; sleep 1
-  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
   T=$([ $MODE = yes ] && echo dark || echo light)
-  sleep 1.2; adb exec-out screencap -p > shots/$T-1-splash.png
-  sleep 1.5; adb exec-out screencap -p > shots/$T-2-splash.png
-  sleep 9;   adb exec-out screencap -p > shots/$T-3-loaded.png
+  adb shell cmd uimode night $MODE; sleep 8; closedialogs
+  adb shell am force-stop $PKG; sleep 1; closedialogs
+  adb shell am start -W -n $PKG/.MainActivity > shots/$T-start.txt
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+    adb exec-out screencap -p > shots/$T-$(printf %02d $i).png; sleep 0.7
+  done
 done
-adb logcat -d | grep -iE "viola|chromium.*(error|console)|AndroidRuntime" | tail -60 > shots/logcat.txt
-ls -la shots
+adb shell pidof $PKG > shots/alive.txt
+adb logcat -d | grep -E "com.violakrd|AndroidRuntime|FATAL" | tail -40 > shots/logcat.txt
+ls shots | head -40
