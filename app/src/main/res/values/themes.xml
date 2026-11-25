@@ -1,0 +1,25 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Viola" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/viola_bg</item>
+        <item name="android:statusBarColor">@color/viola_bg</item>
+        <item name="android:navigationBarColor">@color/viola_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+        <item name="colorPrimary">@color/viola_cream</item>
+        <item name="colorAccent">@color/viola_cream</item>
+    </style>
+
+    <!-- System splash (Android 12+): plain dark screen with no icon; the app then shows the
+         centred VIOLA wordmark itself until the dashboard has loaded. -->
+    <style name="Theme.Viola.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/viola_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
+        <item name="postSplashScreenTheme">@style/Theme.Viola</item>
+        <item name="android:windowBackground">@color/viola_bg</item>
+        <item name="android:statusBarColor">@color/viola_bg</item>
+        <item name="android:navigationBarColor">@color/viola_bg</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+    </style>
+</resources>

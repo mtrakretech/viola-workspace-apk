@@ -1,0 +1,6 @@
+<resources>
+    <!-- Fixed colours: identical in light and dark mode. -->
+    <color name="viola_bg">#FF0B0B0B</color>
+    <color name="viola_cream">#FFF4E9BE</color>
+    <color name="ic_launcher_background">#FF0B0B0B</color>
+</resources>
