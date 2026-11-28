@@ -136,6 +136,33 @@ class MainActivity : AppCompatActivity() {
         if (url != null && isAppUrl(url)) webView.loadUrl(url)
     }
 
+    // ---- Keep the login: write cookies to disk so closing/killing the app never loses the session ----
+    private val cookieSaver = object : Runnable {
+        override fun run() {
+            CookieManager.getInstance().flush()
+            webView.postDelayed(this, 15_000)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+        webView.removeCallbacks(cookieSaver)
+        webView.postDelayed(cookieSaver, 15_000)
+    }
+
+    override fun onPause() {
+        CookieManager.getInstance().flush()
+        webView.removeCallbacks(cookieSaver)
+        webView.onPause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        CookieManager.getInstance().flush()
+        super.onStop()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         webView.saveState(outState)
@@ -193,6 +220,11 @@ class MainActivity : AppCompatActivity() {
         s.loadWithOverviewMode = true
         s.useWideViewPort = true
         s.userAgentString = s.userAgentString + USER_AGENT_SUFFIX
+        s.cacheMode = WebSettings.LOAD_DEFAULT          // reuse cached JS/CSS/images between launches
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.OFF_SCREEN_PRERASTER)) {
+            androidx.webkit.WebSettingsCompat.setOffscreenPreRaster(s, true)
+        }
+        if (Build.VERSION.SDK_INT >= 26) webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, false)
         }
