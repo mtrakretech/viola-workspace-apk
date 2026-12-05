@@ -9,6 +9,8 @@ class ViolaMessagingService : FirebaseMessagingService() {
         val d = message.data
         val title = d["title"] ?: message.notification?.title ?: "Viola Workspace"
         val body = d["body"] ?: message.notification?.body ?: ""
+        val soundId = d["sound_id"]
+        if (soundId != null && soundId != Notifications.activeSoundId(this)) Notifications.installSound(this, soundId, d["sound_url"])
         Notifications.show(this, title, body, d["url"], silent = d["silent"] == "1")
     }
 

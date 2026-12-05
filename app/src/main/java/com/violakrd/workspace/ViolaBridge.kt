@@ -93,6 +93,15 @@ class ViolaBridge(private val activity: MainActivity) {
         }
     }
 
+    /** Called by the site's sound sync with the active dashboard sound ("0" = default). */
+    @JavascriptInterface
+    fun setNotificationSound(id: String, url: String?) {
+        Thread { Notifications.installSound(activity.applicationContext, id, url) }.start()
+    }
+
+    @JavascriptInterface
+    fun notificationSoundId(): String = Notifications.activeSoundId(activity)
+
     @JavascriptInterface
     fun platform(): String = "android"
 }
