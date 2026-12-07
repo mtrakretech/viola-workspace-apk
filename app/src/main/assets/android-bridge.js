@@ -6,6 +6,11 @@
   window.__violaBridge = true;
   var A = window.ViolaAndroid, LS = window.localStorage, seq = 0, waits = {};
 
+  // Same contract as the iOS app; the website calls this once per bottom-tab press.
+  window.violaTabHaptic = function () {
+    try { if (typeof A.tabHaptic === 'function') A.tabHaptic(); } catch (e) {}
+  };
+
   window.__violaAndroid = {
     resolve: function (id, value) { var w = waits[id]; if (w) { delete waits[id]; w(value); } }
   };

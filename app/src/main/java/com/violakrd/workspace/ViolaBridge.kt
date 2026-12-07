@@ -3,8 +3,10 @@ package com.violakrd.workspace
 import android.content.ContentValues
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Base64
+import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import android.widget.Toast
 import com.google.firebase.messaging.FirebaseMessaging
@@ -15,6 +17,20 @@ import java.io.File
  * window.__violaAndroid.resolve(id, value) so the JS side can use promises.
  */
 class ViolaBridge(private val activity: MainActivity) {
+    private var lastTabHaptic = -80L
+
+    /** Standard touch feedback respects system settings and needs no vibration permission. */
+    @JavascriptInterface
+    fun tabHaptic() {
+        activity.runOnUiThread {
+            val view = activity.webView
+            if (!view.hasWindowFocus() || !activity.isAppUrl(view.url ?: "")) return@runOnUiThread
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastTabHaptic < 80) return@runOnUiThread
+            lastTabHaptic = now
+            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+    }
 
     private fun resolve(id: String, value: String) =
         activity.js("window.__violaAndroid && window.__violaAndroid.resolve(${activity.jsString(id)}, $value)")
