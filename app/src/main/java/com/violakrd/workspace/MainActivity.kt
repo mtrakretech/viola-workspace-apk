@@ -110,6 +110,7 @@ class MainActivity : AppCompatActivity() {
         splash = buildSplash()
         root.addView(splash, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        requestHighestRefreshRate()
 
         // Keep the web content clear of the status/navigation bars (edge-to-edge on Android 15).
         ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
@@ -128,6 +129,21 @@ class MainActivity : AppCompatActivity() {
         webView.postDelayed({ hideSplash() }, 12_000)
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
         else webView.loadUrl(intent?.getStringExtra(EXTRA_URL)?.takeIf { isAppUrl(it) } ?: BuildConfig.START_URL)
+    }
+
+    /**
+     * Ask for the fastest rate the screen has at its current resolution (90, 120, 144 Hz...).
+     * Some phones keep apps that do not ask at 60 Hz. The phone still decides, e.g. in battery saver.
+     */
+    private fun requestHighestRefreshRate() {
+        val screen = ContextCompat.getDisplayOrDefault(this)
+        val now = screen.mode
+        val fastest = screen.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxOfOrNull { it.refreshRate } ?: return
+        window.attributes = window.attributes.apply { preferredRefreshRate = fastest }
+        // Android 15+ can choose a rate per view: keep the web page in the high group.
+        if (Build.VERSION.SDK_INT >= 35) webView.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
     }
 
     override fun onNewIntent(intent: Intent) {
