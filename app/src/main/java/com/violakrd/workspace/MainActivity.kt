@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -363,7 +364,7 @@ class MainActivity : AppCompatActivity() {
             videos -> ActivityResultContracts.PickVisualMedia.VideoOnly
             else -> return false
         }
-        return try { galleryPicker.launch(PickVisualMediaRequest(type)); true } catch (_: Exception) { false }
+        return try { galleryPicker.launch(PickVisualMediaRequest(type)); true } catch (e: Exception) { Log.w("ViolaGallery", "Photo picker did not open", e); false }
     }
 
     private fun openFileChooser(params: WebChromeClient.FileChooserParams) {
@@ -371,6 +372,7 @@ class MainActivity : AppCompatActivity() {
         val accept = params.acceptTypes.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
         val gallery = SystemClock.elapsedRealtime() - galleryAskedAt < 3000
         galleryAskedAt = 0L
+        Log.i("ViolaGallery", "upload: gallery=$gallery accept=$accept")
         if (gallery && openGallery(accept)) return
         val content = Intent(Intent.ACTION_GET_CONTENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)

@@ -44,7 +44,10 @@ class GalleryTest {
 
     private fun waitFor(what: String, seconds: Int = 60, test: () -> Boolean) {
         repeat(seconds * 2) { if (test()) return; Thread.sleep(500) }
-        throw AssertionError("Waited too long for $what. In front: ${device.currentPackageName}")
+        val log = device.executeShellCommand("logcat -d -s ViolaGallery:V ActivityTaskManager:I").lines().takeLast(12).joinToString("\n")
+        val screen = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        val words = Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(screen).map { it.groupValues[1] }.joinToString(" / ")
+        throw AssertionError("Waited too long for $what. In front: ${device.currentPackageName}\nScreen: $words\nLog:\n$log")
     }
 
     /** Swaps the page for one big button that opens a file input, the way the story camera does. */
