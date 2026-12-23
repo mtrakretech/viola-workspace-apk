@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraUri: Uri? = null
     /** Set by the page just before the Stories gallery button opens its file input (see android-bridge.js). */
-    private var galleryAskedAt = 0L
+    @Volatile private var galleryAskedAt = 0L
     private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
     private var pendingWebPermission: PermissionRequest? = null
     var onNotificationPermission: ((Boolean) -> Unit)? = null
@@ -353,7 +353,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---- Uploads: camera + gallery + files ----
-    fun galleryAsked() { galleryAskedAt = SystemClock.elapsedRealtime() }
+    /** Called from the page's own thread. */
+    fun galleryAsked() { galleryAskedAt = SystemClock.elapsedRealtime(); Log.i("ViolaGallery", "asked by Stories") }
 
     private fun openGallery(accept: List<String>): Boolean {
         val photos = accept.any { it.startsWith("image/") }

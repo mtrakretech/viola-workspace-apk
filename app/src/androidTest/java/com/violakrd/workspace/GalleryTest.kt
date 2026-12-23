@@ -52,11 +52,16 @@ class GalleryTest {
 
     /** Swaps the page for one big button that opens a file input, the way the story camera does. */
     private fun tapGallery(holder: String) {
-        js("window.got = 'none'; document.body.innerHTML = '<div class=\"$holder\"><input type=file multiple hidden accept=\"image/*,video/*\"><button style=\"position:fixed;inset:0;z-index:2147483647;width:100%;height:100%\">Gallery</button></div>';" +
-            "var i = document.querySelector('input'); document.querySelector('button').onclick = function () { i.click(); };" +
+        js("window.got = 'none'; window.tapped = false; document.body.innerHTML = '<div class=\"$holder\"><input type=file multiple hidden accept=\"image/*,video/*\"><button style=\"position:fixed;inset:0;z-index:2147483647;width:100%;height:100%\">Gallery</button></div>';" +
+            "var i = document.querySelector('input'); document.querySelector('button').onclick = function () { if (window.tapped) return; window.tapped = true; i.click(); };" +
             "i.onchange = function () { got = [].map.call(i.files, function (f) { return f.type + ' ' + (f.size > 0); }).join(); };")
         Thread.sleep(1500)
-        device.click(device.displayWidth / 2, device.displayHeight / 2)
+        // The splash can still lie over the page: tap until the page has noticed it.
+        waitFor("the tap", 30) {
+            device.click(device.displayWidth / 2, device.displayHeight / 2)
+            Thread.sleep(1500)
+            js("window.tapped") == "true"
+        }
     }
 
     private val inPhotos get() = device.currentPackageName.contains("providers.media") || device.currentPackageName.contains("photopicker")

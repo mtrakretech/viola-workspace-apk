@@ -34,7 +34,7 @@ class ViolaBridge(private val activity: MainActivity) {
 
     /** The next file input is the Stories gallery button: open the phone's photo picker, not the file menu. */
     @JavascriptInterface
-    fun openGalleryNext() { activity.runOnUiThread { activity.galleryAsked() } }
+    fun openGalleryNext() = activity.galleryAsked()   // at once: posted to the main thread, the file input can overtake it
 
     private fun resolve(id: String, value: String) =
         activity.js("window.__violaAndroid && window.__violaAndroid.resolve(${activity.jsString(id)}, $value)")
