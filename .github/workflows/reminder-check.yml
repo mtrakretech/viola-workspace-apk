@@ -11,7 +11,7 @@ permissions:
 jobs:
   cards:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -38,6 +38,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          cores: 4
+          ram-size: 4096M
+          emulator-boot-timeout: 900
           script: bash scripts/reminder-shots.sh app/build/outputs/apk/debug/app-debug.apk shots
       - name: Publish the pictures to a branch (artifact storage has a small quota)
         if: always()
