@@ -15,6 +15,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.os.Build
 import android.os.SystemClock
 import android.text.format.DateFormat
@@ -33,6 +34,10 @@ import java.util.Date
  * The day's reminders in the notifications and on the lock screen, each in its client's colours with a running
  * countdown: the Android twin of the iPhone's Dynamic Island cards. The server sends the whole list
  * (AndroidReminders.php); it is kept here, so it comes back after a restart and turns to "Overdue" without internet.
+ *
+ * Android 12 and later always keep a frame of their own around an app's layout, and Xiaomi ignores painted
+ * ("colorized") notifications. So the phone's notification itself is the card, light or dark as the phone has it,
+ * and the client's colours are in the countdown. A coloured box inside looked small with a wide white border.
  *
  * Android 16 and later also show the next one in the status bar. Such a "live update" may not have its own
  * colours, so there the next reminder is a normal notification and the others stay in the coloured card.
@@ -153,8 +158,10 @@ object ReminderCards {
 
     private fun list(ctx: Context, cards: List<Card>, hidden: Int): Notification {
         val big = RemoteViews(ctx.packageName, R.layout.reminder_list)
-        cards.take(ROWS).forEach { big.addView(R.id.rows, row(ctx, it)) }
-        val more = hidden + maxOf(0, cards.size - ROWS)
+        // The line "+2 more today" takes the room of the last row.
+        val shown = if (cards.size + hidden > ROWS) ROWS - 1 else ROWS
+        cards.take(shown).forEachIndexed { i, card -> big.addView(R.id.rows, row(ctx, card, if (i == 0) R.layout.reminder_first else R.layout.reminder_row)) }
+        val more = hidden + maxOf(0, cards.size - shown)
         if (more > 0) {
             big.setViewVisibility(R.id.more, View.VISIBLE)
             big.setTextViewText(R.id.more, ctx.getString(R.string.reminders_more, more))
@@ -163,7 +170,7 @@ object ReminderCards {
             .setColor(cards.first().from)
             .setShowWhen(false)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(row(ctx, cards.first()))
+            .setCustomContentView(row(ctx, cards.first(), R.layout.reminder_closed))
             .setCustomBigContentView(big)
             .build()
     }
@@ -171,7 +178,7 @@ object ReminderCards {
     /** Android 16: a "live update", which the system also shows as a small countdown in the status bar. */
     private fun next(ctx: Context, card: Card): Notification = base(ctx, listOf(card))
         .setColor(card.from)
-        .setLargeIcon(logo(ctx, card.logo))
+        .setLargeIcon(logo(ctx, card))
         .setStyle(NotificationCompat.BigTextStyle())
         .setWhen(card.due)
         .setShowWhen(true)
@@ -181,11 +188,8 @@ object ReminderCards {
         .addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
         .build()
 
-    private fun row(ctx: Context, card: Card): RemoteViews = RemoteViews(ctx.packageName, R.layout.reminder_row).apply {
-        setInt(R.id.fill, "setColorFilter", card.from)
-        setInt(R.id.fade, "setColorFilter", card.to)
-        val picture = logo(ctx, card.logo)
-        if (picture != null) setImageViewBitmap(R.id.logo, picture) else setViewVisibility(R.id.logo, View.GONE)
+    private fun row(ctx: Context, card: Card, layout: Int): RemoteViews = RemoteViews(ctx.packageName, layout).apply {
+        setImageViewBitmap(R.id.logo, logo(ctx, card))
         setTextViewText(R.id.name, card.name)
         setTextViewText(R.id.note, card.note)
         setViewVisibility(R.id.note, if (card.note.isBlank()) View.GONE else View.VISIBLE)
@@ -194,7 +198,9 @@ object ReminderCards {
         if (Build.VERSION.SDK_INT >= 24) setChronometerCountDown(R.id.left, left > 0)
         setChronometer(R.id.left, SystemClock.elapsedRealtime() + left, null, true)
         setTextViewText(R.id.time, if (card.late) ctx.getString(R.string.reminder_overdue) else clock(ctx, card))
-        for (text in intArrayOf(R.id.name, R.id.note, R.id.left, R.id.time)) setTextColor(text, card.ink)
+        setInt(R.id.fill, "setColorFilter", card.from)
+        setInt(R.id.fade, "setColorFilter", card.to)
+        setTextColor(R.id.left, card.ink)
         setOnClickPendingIntent(R.id.row, open(ctx, card))
     }
 
@@ -208,18 +214,23 @@ object ReminderCards {
 
     private fun logoFile(ctx: Context, name: String) = File(File(ctx.filesDir, "logos"), "$name.webp")
 
-    /** The logo on a black square with round corners, like in the iPhone's cards. */
-    private fun logo(ctx: Context, name: String): Bitmap? {
-        if (name.isEmpty()) return null
-        val picture = runCatching { BitmapFactory.decodeFile(logoFile(ctx, name).path) }.getOrNull() ?: return null
+    /** The logo on a black square with round corners, like in the iPhone's cards; without one, the first letter on the client's colour. */
+    private fun logo(ctx: Context, card: Card): Bitmap {
         val side = 144
+        val picture = if (card.logo.isEmpty()) null else runCatching { BitmapFactory.decodeFile(logoFile(ctx, card.logo).path) }.getOrNull()
         val square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         Canvas(square).apply {
-            drawColor(Color.BLACK)
-            val scale = (side - 16f) / maxOf(picture.width, picture.height)
-            translate((side - picture.width * scale) / 2, (side - picture.height * scale) / 2)
-            scale(scale, scale)
-            drawBitmap(picture, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+            if (picture == null) {
+                drawColor(card.from)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = card.ink; textSize = 76f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+                drawText(card.name.trim().take(1).uppercase(), side / 2f, side / 2f - (paint.ascent() + paint.descent()) / 2, paint)
+            } else {
+                drawColor(Color.BLACK)
+                val scale = (side - 16f) / maxOf(picture.width, picture.height)
+                translate((side - picture.width * scale) / 2, (side - picture.height * scale) / 2)
+                scale(scale, scale)
+                drawBitmap(picture, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+            }
         }
         return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { round ->
             Canvas(round).drawRoundRect(0f, 0f, side.toFloat(), side.toFloat(), 38f, 38f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) })
