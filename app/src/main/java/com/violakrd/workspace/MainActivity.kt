@@ -11,7 +11,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.MediaStore
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -30,6 +32,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -45,8 +48,11 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_URL = "viola_url"
+        const val EXTRA_REMINDER = "viola_reminder"
         private val APP_HOSTS = listOf("violakrd.com")
-        private const val USER_AGENT_SUFFIX = " ViolaWorkspaceAndroid/1.0"
+        private const val GALLERY_LIMIT = 30
+        /** The page reads the version here to know whether this app is too old. Up to build 13 it always said "1.0". */
+        private const val USER_AGENT_SUFFIX = " ViolaWorkspaceAndroid/${BuildConfig.VERSION_NAME}"
     }
 
     lateinit var webView: WebView
@@ -57,6 +63,8 @@ class MainActivity : AppCompatActivity() {
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraUri: Uri? = null
+    /** Set by the page just before the Stories gallery button opens its file input (see android-bridge.js). */
+    @Volatile private var galleryAskedAt = 0L
     private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
     private var pendingWebPermission: PermissionRequest? = null
     var onNotificationPermission: ((Boolean) -> Unit)? = null
@@ -76,6 +84,12 @@ class MainActivity : AppCompatActivity() {
             else -> null
         }
         cb.onReceiveValue(uris)
+    }
+
+    /** Android's own photo picker: only photos and videos, no camera or file menu, no permission needed. */
+    private val galleryPicker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(GALLERY_LIMIT)) { uris ->
+        fileCallback?.onReceiveValue(uris.toTypedArray())   // empty when cancelled
+        fileCallback = null
     }
 
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -120,6 +134,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupWebView()
+        if (savedInstanceState == null) tappedReminder = intent?.getStringExtra(EXTRA_REMINDER)
+        ReminderCards.show(this)   // also back after the app was stopped by the phone
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()
@@ -146,8 +162,16 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 35) webView.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
     }
 
+    @Volatile private var tappedReminder: String? = null
+    fun takeReminder(): String? = tappedReminder.also { tappedReminder = null }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_REMINDER)?.let {
+            tappedReminder = it
+            js("window.dispatchEvent(new Event('viola-reminder-open'))")
+            return
+        }
         val url = intent.getStringExtra(EXTRA_URL) ?: intent.dataString
         if (url != null && isAppUrl(url)) webView.loadUrl(url)
     }
@@ -341,8 +365,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---- Uploads: camera + gallery + files ----
+    /** Called from the page's own thread. */
+    fun galleryAsked() { galleryAskedAt = SystemClock.elapsedRealtime(); Log.i("ViolaGallery", "asked by Stories") }
+
+    private fun openGallery(accept: List<String>): Boolean {
+        val photos = accept.any { it.startsWith("image/") }
+        val videos = accept.any { it.startsWith("video/") }
+        val type = when {
+            photos && videos -> ActivityResultContracts.PickVisualMedia.ImageAndVideo
+            photos -> ActivityResultContracts.PickVisualMedia.ImageOnly
+            videos -> ActivityResultContracts.PickVisualMedia.VideoOnly
+            else -> return false
+        }
+        return try { galleryPicker.launch(PickVisualMediaRequest(type)); true } catch (e: Exception) { Log.w("ViolaGallery", "Photo picker did not open", e); false }
+    }
+
     private fun openFileChooser(params: WebChromeClient.FileChooserParams) {
-        val accept = params.acceptTypes.filter { it.isNotBlank() }
+        // WebView gives "image/*,video/*" either as two values or as one.
+        val accept = params.acceptTypes.flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }
+        val gallery = SystemClock.elapsedRealtime() - galleryAskedAt < 3000
+        galleryAskedAt = 0L
+        Log.i("ViolaGallery", "upload: gallery=$gallery accept=$accept")
+        if (gallery && openGallery(accept)) return
         val content = Intent(Intent.ACTION_GET_CONTENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = if (accept.size == 1) accept[0] else "*/*"

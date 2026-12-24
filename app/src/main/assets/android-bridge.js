@@ -11,6 +11,14 @@
     try { if (typeof A.tabHaptic === 'function') A.tabHaptic(); } catch (e) {}
   };
 
+  // The Stories gallery button goes straight to the phone's photos; every other upload keeps the full menu.
+  document.addEventListener('click', function (ev) {
+    var input = ev.target;
+    if (!input || input.tagName !== 'INPUT' || input.type !== 'file' || !input.closest('.st-viewer')) return;
+    if (!/^(image|video)\/\*(,(image|video)\/\*)?$/.test(input.accept || '')) return;
+    try { if (typeof A.openGalleryNext === 'function') A.openGalleryNext(); } catch (e) {}
+  }, true);
+
   window.__violaAndroid = {
     resolve: function (id, value) { var w = waits[id]; if (w) { delete waits[id]; w(value); } }
   };
@@ -40,6 +48,18 @@
     return call('requestNotificationPermission').then(function (r) { if (typeof cb === 'function') cb(r); return r; });
   };
   window.Notification = NativeNotification;
+
+  // ---------- The day's reminders as a card in the notifications (src/lib/liveReminders.ts) ----------
+  if (typeof A.showReminders === 'function') {
+    var opened = null;
+    window.violaReminders = {
+      token: function () { return A.pushAvailable() ? call('getPushToken') : Promise.resolve(null); },
+      show: function (answer) { A.showReminders(JSON.stringify(answer)); },
+      keep: function () { A.clearReminders(); return Promise.resolve(); },
+      get opened() { opened = opened || A.takeReminder() || null; return opened; },
+      set opened(value) { opened = value; }
+    };
+  }
 
   // ---------- Web Push polyfill: serviceWorker.pushManager -> FCM ----------
   // Endpoint https://fcm.violakrd.app/<token>; the Laravel backend sends those through FCM.

@@ -32,6 +32,10 @@ class ViolaBridge(private val activity: MainActivity) {
         }
     }
 
+    /** The next file input is the Stories gallery button: open the phone's photo picker, not the file menu. */
+    @JavascriptInterface
+    fun openGalleryNext() = activity.galleryAsked()   // at once: posted to the main thread, the file input can overtake it
+
     private fun resolve(id: String, value: String) =
         activity.js("window.__violaAndroid && window.__violaAndroid.resolve(${activity.jsString(id)}, $value)")
 
@@ -117,6 +121,26 @@ class ViolaBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun notificationSoundId(): String = Notifications.activeSoundId(activity)
+
+    /** The server's answer as it is: { at, cards, logos }. */
+    @JavascriptInterface
+    fun showReminders(answer: String) {
+        val list = runCatching { org.json.JSONObject(answer) }.getOrNull() ?: return
+        list.optJSONObject("logos")?.let { logos -> logos.keys().forEach { ReminderCards.saveLogo(activity, it, logos.optString(it)) } }
+        ReminderCards.receive(activity, list.optLong("at"), list.optJSONArray("cards")?.toString() ?: "[]")
+    }
+
+    @JavascriptInterface
+    fun clearReminders() = ReminderCards.clear(activity)
+
+    /** The reminder whose card was tapped, once. */
+    @JavascriptInterface
+    fun takeReminder(): String? = activity.takeReminder()
+
+    private val updates = UpdateInstaller(activity)
+
+    @JavascriptInterface
+    fun installUpdate(address: String) = updates.start(address)
 
     @JavascriptInterface
     fun platform(): String = "android"

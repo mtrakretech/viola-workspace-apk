@@ -24,6 +24,7 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "START_URL", "\"https://workspace.violakrd.com\"")
         buildConfigField("boolean", "HAS_FIREBASE", hasFirebase.toString())
     }
@@ -40,6 +41,8 @@ android {
     }
 
     buildTypes {
+        // Beside the real app on a phone, for trying things: VIOLA_TEST_APP=1 gradle :app:assembleDebug
+        debug { if (System.getenv("VIOLA_TEST_APP") != null) applicationIdSuffix = ".test" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -66,4 +69,8 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

@@ -7,6 +7,10 @@ import com.google.firebase.messaging.RemoteMessage
 class ViolaMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val d = message.data
+        when (d["kind"]) {
+            "reminders" -> return ReminderCards.receive(this, d["at"]?.toLongOrNull() ?: 0, d["cards"] ?: "[]")
+            "reminder-logo" -> return ReminderCards.saveLogo(this, d["name"] ?: "", d["logo"] ?: "")
+        }
         val title = d["title"] ?: message.notification?.title ?: "Viola Workspace"
         val body = d["body"] ?: message.notification?.body ?: ""
         val soundId = d["sound_id"]
