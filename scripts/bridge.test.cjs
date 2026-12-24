@@ -6,10 +6,11 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../app/src/main/assets/android-bridge.js'), 'utf8');
 
 function load(android = {}) {
+  const clicks = [];
   const window = { ViolaAndroid: android, localStorage: {}, addEventListener() {} };
-  const context = vm.createContext({ window, navigator: {}, document: { addEventListener() {} }, location: { origin: 'https://workspace.violakrd.com' } });
+  const context = vm.createContext({ window, navigator: {}, document: { addEventListener(type, run) { if (type === 'click') clicks.push(run); } }, location: { origin: 'https://workspace.violakrd.com' } });
   vm.runInContext(source, context);
-  return { window, context };
+  return { window, context, click: target => clicks.forEach(run => run({ target })) };
 }
 
 test('tab requests call Android once each and reinjection does not duplicate feedback', () => {
@@ -31,4 +32,21 @@ test('old native interfaces and bridge failures do not break navigation', () => 
 test('ordinary browsers do not acquire a native haptic bridge', () => {
   const { window } = load(null);
   assert.equal(window.violaTabHaptic, undefined);
+});
+
+test('only the Stories gallery input asks for the photo picker', () => {
+  let asked = 0;
+  const { click } = load({ openGalleryNext: () => { asked++; } });
+  const input = (accept, inStory, change = {}) => ({ tagName: 'INPUT', type: 'file', accept, closest: selector => (selector === '.st-viewer' && inStory ? {} : null), ...change });
+  ['image/*,video/*', 'image/*', 'video/*'].forEach(accept => click(input(accept, true)));
+  assert.equal(asked, 3);
+  click(input('image/*,video/*', false));   // an upload elsewhere
+  click(input('audio/*,video/*', true));    // the sound of a story
+  click(input('image/*', true, { type: 'text' }));
+  assert.equal(asked, 3);
+});
+
+test('an older native side without the photo picker keeps the file menu', () => {
+  const { click } = load({});
+  assert.doesNotThrow(() => click({ tagName: 'INPUT', type: 'file', accept: 'image/*', closest: selector => (selector === '.st-viewer' ? {} : null) }));
 });

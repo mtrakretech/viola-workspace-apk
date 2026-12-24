@@ -11,6 +11,14 @@
     try { if (typeof A.tabHaptic === 'function') A.tabHaptic(); } catch (e) {}
   };
 
+  // The Stories gallery button goes straight to the phone's photos; every other upload keeps the full menu.
+  document.addEventListener('click', function (ev) {
+    var input = ev.target;
+    if (!input || input.tagName !== 'INPUT' || input.type !== 'file' || !input.closest('.st-viewer')) return;
+    if (!/^(image|video)\/\*(,(image|video)\/\*)?$/.test(input.accept || '')) return;
+    try { if (typeof A.openGalleryNext === 'function') A.openGalleryNext(); } catch (e) {}
+  }, true);
+
   window.__violaAndroid = {
     resolve: function (id, value) { var w = waits[id]; if (w) { delete waits[id]; w(value); } }
   };
