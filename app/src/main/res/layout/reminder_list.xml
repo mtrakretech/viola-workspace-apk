@@ -12,10 +12,11 @@
 
     <TextView
         android:id="@+id/more"
-        style="@style/TextAppearance.Compat.Notification.Info"
+        style="@style/TextAppearance.Compat.Notification.Title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
         android:maxLines="1"
+        android:paddingTop="4dp"
+        android:textSize="13dp"
         android:visibility="gone" />
 </LinearLayout>
