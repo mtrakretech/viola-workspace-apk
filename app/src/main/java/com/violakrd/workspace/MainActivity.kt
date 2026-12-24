@@ -48,9 +48,11 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_URL = "viola_url"
+        const val EXTRA_REMINDER = "viola_reminder"
         private val APP_HOSTS = listOf("violakrd.com")
         private const val GALLERY_LIMIT = 30
-        private const val USER_AGENT_SUFFIX = " ViolaWorkspaceAndroid/1.0"
+        /** The page reads the version here to know whether this app is too old. Up to build 13 it always said "1.0". */
+        private const val USER_AGENT_SUFFIX = " ViolaWorkspaceAndroid/${BuildConfig.VERSION_NAME}"
     }
 
     lateinit var webView: WebView
@@ -132,6 +134,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupWebView()
+        if (savedInstanceState == null) tappedReminder = intent?.getStringExtra(EXTRA_REMINDER)
+        ReminderCards.show(this)   // also back after the app was stopped by the phone
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()
@@ -158,8 +162,16 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 35) webView.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
     }
 
+    @Volatile private var tappedReminder: String? = null
+    fun takeReminder(): String? = tappedReminder.also { tappedReminder = null }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_REMINDER)?.let {
+            tappedReminder = it
+            js("window.dispatchEvent(new Event('viola-reminder-open'))")
+            return
+        }
         val url = intent.getStringExtra(EXTRA_URL) ?: intent.dataString
         if (url != null && isAppUrl(url)) webView.loadUrl(url)
     }

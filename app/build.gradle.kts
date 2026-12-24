@@ -41,6 +41,8 @@ android {
     }
 
     buildTypes {
+        // Beside the real app on a phone, for trying things: VIOLA_TEST_APP=1 gradle :app:assembleDebug
+        debug { if (System.getenv("VIOLA_TEST_APP") != null) applicationIdSuffix = ".test" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

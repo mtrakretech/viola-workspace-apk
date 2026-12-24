@@ -122,6 +122,26 @@ class ViolaBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun notificationSoundId(): String = Notifications.activeSoundId(activity)
 
+    /** The server's answer as it is: { at, cards, logos }. */
+    @JavascriptInterface
+    fun showReminders(answer: String) {
+        val list = runCatching { org.json.JSONObject(answer) }.getOrNull() ?: return
+        list.optJSONObject("logos")?.let { logos -> logos.keys().forEach { ReminderCards.saveLogo(activity, it, logos.optString(it)) } }
+        ReminderCards.receive(activity, list.optLong("at"), list.optJSONArray("cards")?.toString() ?: "[]")
+    }
+
+    @JavascriptInterface
+    fun clearReminders() = ReminderCards.clear(activity)
+
+    /** The reminder whose card was tapped, once. */
+    @JavascriptInterface
+    fun takeReminder(): String? = activity.takeReminder()
+
+    private val updates = UpdateInstaller(activity)
+
+    @JavascriptInterface
+    fun installUpdate(address: String) = updates.start(address)
+
     @JavascriptInterface
     fun platform(): String = "android"
 }

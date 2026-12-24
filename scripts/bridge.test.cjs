@@ -50,3 +50,23 @@ test('an older native side without the photo picker keeps the file menu', () => 
   const { click } = load({});
   assert.doesNotThrow(() => click({ tagName: 'INPUT', type: 'file', accept: 'image/*', closest: selector => (selector === '.st-viewer' ? {} : null) }));
 });
+
+test('reminder cards: the page gets a token, hands the list over and takes a tapped reminder once', async () => {
+  const seen = [];
+  let tapped = 'r7';
+  const android = { pushAvailable: () => true, getPushToken: id => setImmediate(() => window.__violaAndroid.resolve(id, 'token')), showReminders: text => seen.push(text), clearReminders: () => seen.push('clear'), takeReminder: () => { const id = tapped; tapped = null; return id; } };
+  const { window } = load(android);
+  const reminders = window.violaReminders;
+  assert.equal(await reminders.token(), 'token');
+  reminders.show({ at: 1, cards: [] });
+  await reminders.keep([]);
+  assert.deepEqual(seen, ['{"at":1,"cards":[]}', 'clear']);
+  assert.equal(reminders.opened, 'r7');
+  assert.equal(reminders.opened, 'r7');
+  reminders.opened = null;
+  assert.equal(reminders.opened, null);
+});
+
+test('an app without reminder cards does not offer them', () => {
+  assert.equal(load({}).window.violaReminders, undefined);
+});

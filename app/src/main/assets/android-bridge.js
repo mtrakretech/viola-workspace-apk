@@ -49,6 +49,18 @@
   };
   window.Notification = NativeNotification;
 
+  // ---------- The day's reminders as a card in the notifications (src/lib/liveReminders.ts) ----------
+  if (typeof A.showReminders === 'function') {
+    var opened = null;
+    window.violaReminders = {
+      token: function () { return A.pushAvailable() ? call('getPushToken') : Promise.resolve(null); },
+      show: function (answer) { A.showReminders(JSON.stringify(answer)); },
+      keep: function () { A.clearReminders(); return Promise.resolve(); },
+      get opened() { opened = opened || A.takeReminder() || null; return opened; },
+      set opened(value) { opened = value; }
+    };
+  }
+
   // ---------- Web Push polyfill: serviceWorker.pushManager -> FCM ----------
   // Endpoint https://fcm.violakrd.app/<token>; the Laravel backend sends those through FCM.
   function b64url(bytes) {
