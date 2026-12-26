@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.violakrd.workspace/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.violakrd.workspace/.MainActivity
+TotalTime: 2551
+WaitTime: 2569
+Complete
