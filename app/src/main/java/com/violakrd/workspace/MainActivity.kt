@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Parcel
 import android.os.Environment
 import android.os.SystemClock
 import android.provider.MediaStore
@@ -54,6 +55,14 @@ class MainActivity : AppCompatActivity() {
         private const val GALLERY_LIMIT = 30
         /** The page reads the version here to know whether this app is too old. Up to build 13 it always said "1.0". */
         private const val USER_AGENT_SUFFIX = " ViolaWorkspaceAndroid/${BuildConfig.VERSION_NAME}"
+        private const val PAGE_STATE = "page"
+        /** Android closes an app that hands over more than about 500 KB when it is left. A page's history can be that big; without it the app just starts at Home. */
+        private const val STATE_LIMIT = 200_000
+
+        fun fitsState(state: Bundle): Boolean {
+            val parcel = Parcel.obtain()
+            return try { state.writeToParcel(parcel, 0); parcel.dataSize() <= STATE_LIMIT } finally { parcel.recycle() }
+        }
     }
 
     lateinit var webView: WebView
@@ -139,13 +148,23 @@ class MainActivity : AppCompatActivity() {
         ReminderCards.show(this)   // also back after the app was stopped by the phone
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else finish()
+                // The page goes one step back itself (window.violaBack): closes a story or window, or returns to the section before.
+                var answered = false
+                val leave = Runnable { if (!answered) { answered = true; moveTaskToBack(true) } }
+                webView.postDelayed(leave, 1_000)   // the page hangs: Back must still work
+                webView.evaluateJavascript("(function(){try{return window.violaBack?!!window.violaBack():null}catch(e){return null}})()") { answer ->
+                    if (answered) return@evaluateJavascript
+                    webView.removeCallbacks(leave)
+                    if (answer == "true") answered = true
+                    else if (answer != "false" && webView.canGoBack()) { answered = true; webView.goBack() }
+                    else leave.run()   // at the start: the app stays open behind, so it is back at once
+                }
             }
         })
 
         webView.postDelayed({ hideSplash() }, 12_000)
-        if (savedInstanceState != null) webView.restoreState(savedInstanceState)
-        else webView.loadUrl(intent?.getStringExtra(EXTRA_URL)?.takeIf { isAppUrl(it) } ?: BuildConfig.START_URL)
+        val saved = savedInstanceState?.getBundle(PAGE_STATE)
+        if (saved == null || webView.restoreState(saved) == null) webView.loadUrl(intent?.getStringExtra(EXTRA_URL)?.takeIf { isAppUrl(it) } ?: BuildConfig.START_URL)
     }
 
     /**
@@ -206,7 +225,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        val page = Bundle().also { webView.saveState(it) }
+        if (fitsState(page)) outState.putBundle(PAGE_STATE, page)
     }
 
     // ---- Splash: VIOLA wordmark pinned to the exact centre (same in light and dark mode) ----
@@ -355,6 +375,7 @@ class MainActivity : AppCompatActivity() {
     fun isAppUrl(url: String): Boolean {
         val uri = Uri.parse(url)
         if (uri.scheme == "about" || uri.scheme == "data" || uri.scheme == "blob") return true
+        if (BuildConfig.DEBUG && url.startsWith(BuildConfig.START_URL)) return true
         if (uri.scheme != "https") return false
         val host = uri.host ?: return false
         return APP_HOSTS.any { host == it || host.endsWith(".$it") }

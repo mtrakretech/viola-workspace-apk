@@ -42,7 +42,11 @@ android {
 
     buildTypes {
         // Beside the real app on a phone, for trying things: VIOLA_TEST_APP=1 gradle :app:assembleDebug
-        debug { if (System.getenv("VIOLA_TEST_APP") != null) applicationIdSuffix = ".test" }
+        // With VIOLA_TEST_URL=http://localhost:3000 and "adb reverse tcp:3000 tcp:3000" it shows the local site.
+        debug {
+            if (System.getenv("VIOLA_TEST_APP") != null) applicationIdSuffix = ".test"
+            System.getenv("VIOLA_TEST_URL")?.let { buildConfigField("String", "START_URL", "\"$it\"") }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
