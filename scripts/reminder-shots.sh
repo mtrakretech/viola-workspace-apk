@@ -21,9 +21,12 @@ adb shell cmd statusbar collapse; sleep 1
 for n in 2 3 4; do demo $n 5400; adb shell cmd statusbar expand-notifications; sleep 2; shot 2-with-$n; adb shell cmd statusbar collapse; done
 # Swiped away: back at once, and still there afterwards.
 demo 1 5400; adb shell cmd statusbar expand-notifications; sleep 2
-adb shell uiautomator dump /sdcard/w.xml > /dev/null; y=$(adb shell cat /sdcard/w.xml | grep -oE 'text="Green Cafe[^>]*bounds="\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
-adb logcat -c; adb shell input swipe 200 $((y + 20)) 1050 $((y + 20)) 120; sleep 3
-adb logcat -d -b events | grep -E "notification_cancel(ed)?.*$PKG" | head -3 | tee -a "$OUT/result.txt"
+for y in 800 700 900 600 1000; do
+  adb shell input swipe 250 $y 1060 $y 150; sleep 2
+  swiped=$(adb logcat -d -b events -s notification_canceled | grep -c "$PKG|7001\\|$PKG|7002"); [ "$swiped" -gt 0 ] && break
+done
+echo "swiped away: $swiped times" | tee -a "$OUT/result.txt"
+[ "$swiped" -gt 0 ]; expect "$?" 0 "the card was really swiped away"
 expect "$(state)" 1 "a reminder after it was swiped away"; shot 2-swiped
 adb shell cmd statusbar collapse; sleep 1
 demo 1 20; sleep 1
