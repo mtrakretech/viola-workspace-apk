@@ -66,8 +66,6 @@ object ReminderCards {
         val gone get() = maxOf(due + HOURS_AFTER * 3_600_000L, Calendar.getInstance().apply {
             timeInMillis = due; set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59)
         }.timeInMillis)
-        /** Removed by hand, it stays away until it gets another time. */
-        val key get() = "$id@$due"
     }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("reminder_cards", 0)
@@ -96,14 +94,7 @@ object ReminderCards {
     /** Signed out. */
     @Synchronized
     fun clear(ctx: Context) {
-        prefs(ctx).edit().remove("cards").remove("removed").apply()
-        show(ctx)
-    }
-
-    @Synchronized
-    fun removed(ctx: Context, keys: Array<String>) {
-        val saved = prefs(ctx)
-        saved.edit().putStringSet("removed", saved.getStringSet("removed", emptySet())!! + keys).apply()
+        prefs(ctx).edit().remove("cards").apply()
         show(ctx)
     }
 
@@ -112,13 +103,9 @@ object ReminderCards {
         val saved = prefs(ctx)
         val list = runCatching { JSONArray(saved.getString("cards", "[]")) }.getOrDefault(JSONArray())
         val all = (0 until list.length()).map { Card(list.getJSONObject(it)) }.filter { it.gone > System.currentTimeMillis() }
-        val removed = saved.getStringSet("removed", emptySet())!!
-        // Forget what the server no longer sends.
-        val still = removed.filter { key -> all.any { it.key == key } }.toSet()
-        if (still != removed) saved.edit().putStringSet("removed", still).apply()
         val now = System.currentTimeMillis()
         // What comes next first, then what was missed last.
-        val cards = all.filter { it.key !in still }.sortedBy { if (it.due > now) it.due - now else Long.MAX_VALUE / 2 + now - it.due }
+        val cards = all.sortedBy { if (it.due > now) it.due - now else Long.MAX_VALUE / 2 + now - it.due }
         val hidden = all.sumOf { it.more }
 
         val manager = NotificationManagerCompat.from(ctx)
@@ -141,7 +128,7 @@ object ReminderCards {
                 })
         }
         val first = cards.first()
-        val remove = Intent(ctx, ReminderReceiver::class.java).setAction(ReminderReceiver.REMOVED).putExtra("keys", cards.map { it.key }.toTypedArray())
+        val remove = Intent(ctx, ReminderReceiver::class.java).setAction(ReminderReceiver.REMOVED)
         return NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_viola)
             .setContentTitle(first.name)
@@ -153,14 +140,18 @@ object ReminderCards {
             .setOnlyAlertOnce(true)
             .setLocalOnly(true)
             .setContentIntent(open(ctx, first))
-            .setDeleteIntent(PendingIntent.getBroadcast(ctx, first.key.hashCode(), remove, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            .setDeleteIntent(PendingIntent.getBroadcast(ctx, 0, remove, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
     }
 
     private fun list(ctx: Context, cards: List<Card>, hidden: Int): Notification {
         val big = RemoteViews(ctx.packageName, R.layout.reminder_list)
         // The line "+2 more today" takes the room of the last row.
         val shown = if (cards.size + hidden > ROWS) ROWS - 1 else ROWS
-        cards.take(shown).forEachIndexed { i, card -> big.addView(R.id.rows, row(ctx, card, if (i == 0) R.layout.reminder_first else R.layout.reminder_row)) }
+        // The phone cuts off what is higher than about 200 dp: the more reminders, the fewer lines each note gets.
+        val (first, others) = when { cards.size + hidden <= 2 -> 3 to 3; cards.size + hidden == 3 -> 2 to 2; else -> 2 to 1 }
+        cards.take(shown).forEachIndexed { i, card ->
+            big.addView(R.id.rows, row(ctx, card, if (i == 0) R.layout.reminder_first else R.layout.reminder_row).apply { setInt(R.id.note, "setMaxLines", if (i == 0) first else others) })
+        }
         val more = hidden + maxOf(0, cards.size - shown)
         if (more > 0) {
             big.setViewVisibility(R.id.more, View.VISIBLE)
@@ -237,25 +228,25 @@ object ReminderCards {
         }
     }
 
-    /** Draws the cards again when the next one becomes overdue or leaves, also without internet. */
+    /** Draws the cards again when the next one becomes overdue or leaves, also without internet, and every half hour in case a phone's own cleaner took them away. */
     private fun wake(ctx: Context, cards: List<Card>) {
         val alarms = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, ReminderReceiver::class.java).setAction(ReminderReceiver.REDRAW), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val now = System.currentTimeMillis()
         val at = cards.flatMap { listOf(it.due, it.gone) }.filter { it > now }.minOrNull()
         if (at == null) alarms.cancel(intent) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + 300, intent)
+        // This one never wakes a sleeping phone.
+        val look = PendingIntent.getBroadcast(ctx, 1, Intent(ctx, ReminderReceiver::class.java).setAction(ReminderReceiver.REDRAW), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (cards.isEmpty()) alarms.cancel(look) else alarms.set(AlarmManager.RTC, now + 30 * 60_000L, look)
     }
 }
 
-/** A reminder's time has come, the person removed the card, or the phone or app was started anew. */
+/** A reminder's time has come, the phone or app was started anew, or the card was swiped away: it stays until the reminder is done, so it is back at once. */
 class ReminderReceiver : BroadcastReceiver() {
     companion object {
         const val REDRAW = "com.violakrd.workspace.REDRAW"
         const val REMOVED = "com.violakrd.workspace.REMOVED"
     }
 
-    override fun onReceive(ctx: Context, intent: Intent) {
-        val keys = intent.getStringArrayExtra("keys")
-        if (intent.action == REMOVED && keys != null) ReminderCards.removed(ctx, keys) else ReminderCards.show(ctx)
-    }
+    override fun onReceive(ctx: Context, intent: Intent) = ReminderCards.show(ctx)
 }

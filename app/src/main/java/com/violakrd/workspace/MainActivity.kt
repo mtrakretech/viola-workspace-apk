@@ -25,6 +25,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -260,6 +261,7 @@ class MainActivity : AppCompatActivity() {
         s.loadWithOverviewMode = true
         s.useWideViewPort = true
         s.userAgentString = s.userAgentString + USER_AGENT_SUFFIX
+        getSharedPreferences("viola", 0).edit().putString("agent", s.userAgentString).apply()   // for downloads while the app is closed
         s.cacheMode = WebSettings.LOAD_DEFAULT          // reuse cached JS/CSS/images between launches
         if (WebViewFeature.isFeatureSupported(WebViewFeature.OFF_SCREEN_PRERASTER)) {
             androidx.webkit.WebSettingsCompat.setOffscreenPreRaster(s, true)
@@ -287,6 +289,10 @@ class MainActivity : AppCompatActivity() {
                 openExternal(request.url)
                 return true
             }
+
+            /** Not on the main thread. */
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                StoryFiles.answer(applicationContext, request.method, request.url, request.requestHeaders)
 
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                 if (!bridgeScriptRegistered && url != null && isAppUrl(url)) view.evaluateJavascript(bridgeJs, null)

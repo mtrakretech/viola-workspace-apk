@@ -7,6 +7,8 @@ import com.google.firebase.messaging.RemoteMessage
 class ViolaMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val d = message.data
+        // Comes as "reminder-logo", because older versions show an empty notification for a kind they do not know.
+        d["stories"]?.let { return StoryFiles.arrived(this, it) }
         when (d["kind"]) {
             "reminders" -> return ReminderCards.receive(this, d["at"]?.toLongOrNull() ?: 0, d["cards"] ?: "[]")
             "reminder-logo" -> return ReminderCards.saveLogo(this, d["name"] ?: "", d["logo"] ?: "")

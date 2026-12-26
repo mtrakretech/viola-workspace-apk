@@ -133,6 +133,10 @@ class ViolaBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun clearReminders() = ReminderCards.clear(activity)
 
+    /** Signed out: no story of this person stays on the phone. */
+    @JavascriptInterface
+    fun forgetStories() = StoryFiles.clear(activity.applicationContext)
+
     /** The reminder whose card was tapped, once. */
     @JavascriptInterface
     fun takeReminder(): String? = activity.takeReminder()

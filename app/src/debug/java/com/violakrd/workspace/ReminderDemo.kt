@@ -15,7 +15,7 @@ private const val LOGO = "0123456789ab"
 /** adb shell am broadcast -n <package>/com.violakrd.workspace.ReminderDemo --ei count 4 --ei seconds 5400 */
 class ReminderDemo : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        val names = listOf("Green Cafe" to "Send the menu video", "Blue Gym" to "ڤیدیۆی نوێ بنێرە بۆ کڕیار", "White Shop" to "Confirm the design for the new opening day offer", "Red Pizza" to "Post the story", "Pink Salon" to "Call about the photos", "Grey Bank" to "Report")
+        val names = listOf("Green Cafe & Restaurant" to "Send the menu video and the three photos of the new dessert to the owner before the evening", "Blue Gym" to "ڤیدیۆی نوێ بنێرە بۆ کڕیار", "White Shop" to "Confirm the design for the new opening day offer and ask for the address and the phone number", "Red Pizza" to "Post the story", "Pink Salon" to "Call about the photos", "Grey Bank" to "Report")
         val colors = listOf("0F5B3C,07301F,FFFFFF,3FBF8A", "123A8C,2F6BD8,FFFFFF,7FA8F5", "F4F1EA,D9D2C3,101010,F4F1EA", "A3161C,E0443B,FFFFFF,FF8A80", "F3A6C8,F9D3E4,101010,F3A6C8", "2B2B2B,6A6A6A,FFFFFF,BDBDBD")
         // The app's own icon stands in for a logo; every second card has none.
         val icon = ctx.packageManager.getApplicationIcon(ctx.packageName).let { Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also { b -> it.setBounds(0, 0, 96, 96); it.draw(Canvas(b)) } }

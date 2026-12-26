@@ -18,6 +18,14 @@ demo 6 5400; expect "$(state)" $both "notifications with six reminders"
 shot 1-home
 adb shell cmd statusbar expand-notifications; sleep 3; shot 2-shade
 adb shell cmd statusbar collapse; sleep 1
+for n in 2 3 4; do demo $n 5400; adb shell cmd statusbar expand-notifications; sleep 2; shot 2-with-$n; adb shell cmd statusbar collapse; done
+# Swiped away: back at once, and still there afterwards.
+demo 1 5400; adb shell cmd statusbar expand-notifications; sleep 2
+adb shell uiautomator dump /sdcard/w.xml > /dev/null; y=$(adb shell cat /sdcard/w.xml | grep -oE 'text="Green Cafe[^>]*bounds="\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
+adb logcat -c; adb shell input swipe 200 $((y + 20)) 1050 $((y + 20)) 120; sleep 3
+adb logcat -d -b events | grep -E "notification_cancel(ed)?.*$PKG" | head -3 | tee -a "$OUT/result.txt"
+expect "$(state)" 1 "a reminder after it was swiped away"; shot 2-swiped
+adb shell cmd statusbar collapse; sleep 1
 demo 1 20; sleep 1
 adb shell cmd statusbar expand-notifications; sleep 2; shot 3-one-soon
 sleep 45; shot 4-one-overdue   # the phone's own alarm, nobody sent anything

@@ -59,6 +59,7 @@
       get opened() { opened = opened || A.takeReminder() || null; return opened; },
       set opened(value) { opened = value; }
     };
+    window.violaForgetStories = function () { if (A.forgetStories) A.forgetStories(); };
   }
 
   // ---------- Web Push polyfill: serviceWorker.pushManager -> FCM ----------
