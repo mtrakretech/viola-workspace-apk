@@ -1,0 +1,40 @@
+12-26 16:54:44.122   535   594 V BackupManagerService: [UserID:0] restoreAtInstall pkg=com.violakrd.workspace.test token=1 restoreSet=0
+12-26 16:54:44.156  1095  1095 D CarrierSvcBindHelper: onPackageAdded: com.violakrd.workspace.test
+12-26 16:54:44.162   535   848 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10141, mPackageName='com.violakrd.workspace.test, mAppProcessToken='null'}
+12-26 16:54:44.186   878   878 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.violakrd.workspace.test, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-26 16:54:44.230  1095  1392 D ImsResolver: maybeAddedImsService, packageName: com.violakrd.workspace.test
+12-26 16:54:44.234  1095  1095 D CarrierSvcBindHelper: onPackageModified: com.violakrd.workspace.test
+12-26 16:54:44.245  1095  1392 D ImsResolver: maybeAddedImsService, packageName: com.violakrd.workspace.test
+12-26 16:54:44.371   535  2525 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:54:44.372   535  2525 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:54:44.379   535   572 I ActivityManager: Start proc 2605:com.violakrd.workspace.test/u0a141 for broadcast {com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo}
+12-26 16:54:44.449  2605  2605 W ziparchive: Unable to open '/data/app/~~7cW7EW3fPT419yn1Lsgafw==/com.violakrd.workspace.test-4fcHMFCmATKDk-qVKjh22A==/base.dm': No such file or directory
+12-26 16:54:44.449  2605  2605 W ziparchive: Unable to open '/data/app/~~7cW7EW3fPT419yn1Lsgafw==/com.violakrd.workspace.test-4fcHMFCmATKDk-qVKjh22A==/base.dm': No such file or directory
+12-26 16:54:44.501  2605  2605 D nativeloader: Configuring clns-6 for other apk /data/app/~~7cW7EW3fPT419yn1Lsgafw==/com.violakrd.workspace.test-4fcHMFCmATKDk-qVKjh22A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~7cW7EW3fPT419yn1Lsgafw==/com.violakrd.workspace.test-4fcHMFCmATKDk-qVKjh22A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.violakrd.workspace.test
+12-26 16:54:44.506  2605  2605 V GraphicsEnvironment: ANGLE GameManagerService for com.violakrd.workspace.test: false
+12-26 16:54:44.506  2605  2605 V GraphicsEnvironment: com.violakrd.workspace.test is not listed in per-application setting
+12-26 16:54:49.979  2605  2646 D ProfileInstaller: Installing profile for com.violakrd.workspace.test
+12-26 16:54:52.763   535  1238 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:54:52.764   535  1238 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:54:54.534  1095  1095 D CarrierSvcBindHelper: onPackageModified: com.violakrd.workspace.test
+12-26 16:54:54.559  1095  1392 D ImsResolver: maybeAddedImsService, packageName: com.violakrd.workspace.test
+12-26 16:54:58.264   535  1238 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:54:58.269   535  1238 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:55:04.025   535   551 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:55:04.030   535   551 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:55:09.732   535  1236 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:55:09.740   535  1236 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:55:15.036   535  2269 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:55:15.036   535  2269 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:55:19.413   535   550 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:55:19.414   535   550 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:55:29.516   535   624 D ActivityManager: freezing 2605 com.violakrd.workspace.test
+12-26 16:55:54.184   535   571 D ActivityManager: sync unfroze 2605 com.violakrd.workspace.test for 3
+12-26 16:56:04.219   535   624 D ActivityManager: freezing 2605 com.violakrd.workspace.test
+12-26 16:56:11.151   535  1236 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:56:11.153   535  1236 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:56:11.153   535   571 D ActivityManager: sync unfroze 2605 com.violakrd.workspace.test for 3
+12-26 16:56:21.330   535   624 D ActivityManager: freezing 2605 com.violakrd.workspace.test
+12-26 16:56:23.557   535  2269 I ActivityManager: Broadcasting: Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }
+12-26 16:56:23.561   535  2269 I ActivityManager: Enqueued broadcast Intent { flg=0x400020 cmp=com.violakrd.workspace.test/com.violakrd.workspace.ReminderDemo (has extras) }: 0
+12-26 16:56:23.561   535   571 D ActivityManager: sync unfroze 2605 com.violakrd.workspace.test for 3
