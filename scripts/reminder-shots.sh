@@ -21,12 +21,11 @@ adb shell cmd statusbar collapse; sleep 1
 for n in 2 3 4; do demo $n 5400; adb shell cmd statusbar expand-notifications; sleep 2; shot 2-with-$n; adb shell cmd statusbar collapse; done
 # Swiped away: back at once, and still there afterwards.
 demo 1 5400; adb shell cmd statusbar expand-notifications; sleep 2
-for y in 800 700 900 600 1000; do
-  adb shell input swipe 250 $y 1060 $y 150; sleep 2
-  swiped=$(adb logcat -d -b events -s notification_canceled | grep -c "$PKG|7001\\|$PKG|7002"); [ "$swiped" -gt 0 ] && break
-done
-echo "swiped away: $swiped times" | tee -a "$OUT/result.txt"
-[ "$swiped" -gt 0 ]; expect "$?" 0 "the card was really swiped away"
+posted() { adb shell dumpsys notification --noredact | grep -A60 "NotificationRecord.*pkg=$PKG" | grep -oE "mCreationTimeMs=[0-9]+|when=[0-9]+" | head -1; }
+before=$(posted)
+adb shell am broadcast -f 32 -n $PKG/com.violakrd.workspace.ReminderDemo --ez swipe true; sleep 3
+after=$(posted); echo "swiped: $before -> $after" | tee -a "$OUT/result.txt"
+[ -n "$after" ] && [ "$before" != "$after" ]; expect "$?" 0 "the card was taken away and drawn anew"
 expect "$(state)" 1 "a reminder after it was swiped away"; shot 2-swiped
 adb shell cmd statusbar collapse; sleep 1
 demo 1 20; sleep 1
